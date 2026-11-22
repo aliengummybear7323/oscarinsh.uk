@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://radius.k1ml.org; base-uri 'none'; form-action 'none'">
+  <title>Create your WiFi login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Create your WiFi login</h1>
+    <p class="lead">Pick a username and password for the network. You need an invite code from an administrator.</p>
+    <div id="msg" role="status" hidden></div>
+    <form id="f" autocomplete="off">
+      <label>Invite code
+        <input name="invite" required maxlength="32" pattern="[0-9a-f]{32}" spellcheck="false" autocapitalize="off">
+      </label>
+      <label>Username
+        <input name="username" required maxlength="64" pattern="[A-Za-z0-9._@-]+" autocapitalize="off" autocomplete="off">
+        <small>Letters, numbers and . _ @ -</small>
+      </label>
+      <label>Password
+        <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+        <small>At least 8 characters.</small>
+      </label>
+      <label>Confirm password
+        <input name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+      </label>
+      <button>Create login</button>
+    </form>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

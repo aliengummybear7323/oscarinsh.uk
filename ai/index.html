@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ollama Remote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07040f;--panel:#0e0a1c;--ink:#e8e4fa;--mute:#8a80b4;--line:#2d2356;--accent:#05d9e8;--hot:#ff2a6d;--gold:#f9f002;--user:#1b1138;--ok:#39ff88;--bad:#ff2a6d;--idle:#4c4476;--code:#050310;--codeink:#b9f5f9;color-scheme:dark;--ui:"Chakra Petch","Rajdhani","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font:15px/1.55 var(--ui);background:radial-gradient(60% 45% at 90% -10%,#ff2a6d26,transparent),radial-gradient(55% 45% at -5% 105%,#05d9e826,transparent),linear-gradient(#ffffff06 1px,transparent 1px) 0 0/100% 34px,linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/34px 100%,var(--bg)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,#00000030 2px 3px);z-index:50}
+.app{display:grid;grid-template-columns:320px 1fr;height:100dvh}
+aside{background:#0e0a1ccc;border-right:1px solid var(--line);box-shadow:1px 0 22px #05d9e812;padding:22px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+h1{font:700 24px/1.1 var(--ui);letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--accent);text-shadow:2px 0 var(--hot),-1px 0 #05d9e866,0 0 18px #05d9e888}
+.sub{color:var(--mute);font-size:13px;margin:6px 0 0}
+label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:4px;letter-spacing:.03em}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:3px;padding:8px 10px}
+input,.sys,#in{font-family:var(--mono);font-size:13.5px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 14px #05d9e855}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px}
+.row>.port{width:92px;flex:none}
+button{font:600 14px var(--ui);letter-spacing:.04em;cursor:pointer;border-radius:3px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 14px}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#04121a;box-shadow:0 0 16px #05d9e866}
+button.primary:hover:not(:disabled){color:#04121a;background:#4cf0fb}
+button.stop{border-color:var(--hot);color:var(--hot);box-shadow:0 0 14px #ff2a6d55}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);min-height:22px}
+.led{width:10px;height:10px;border-radius:50%;background:var(--idle);flex:none}
+.led.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.led.bad{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.led.wait{background:var(--gold);box-shadow:0 0 10px var(--gold);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+textarea.sys{resize:vertical;min-height:64px}
+.stats{margin-top:auto;font:12px/1.7 var(--mono);color:var(--mute);border-top:1px solid var(--line);padding-top:12px;min-height:52px}
+main{display:flex;flex-direction:column;min-width:0;height:100dvh}
+.top{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top b{font:600 15px var(--mono);color:var(--accent);text-shadow:0 0 10px #05d9e877}
+.top span{color:var(--mute);font:12.5px var(--mono)}
+#msgs{flex:1;overflow-y:auto;padding:24px;scroll-behavior:smooth}
+.col{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.m.user{align-self:flex-end;background:var(--user);border:1px solid #ff2a6d77;border-right:3px solid var(--hot);padding:10px 14px;border-radius:3px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 0 18px #ff2a6d1f}
+.m.bot{font:16.5px/1.7 var(--ui);overflow-wrap:anywhere;padding-left:16px;border-left:2px solid var(--accent);box-shadow:-8px 0 18px -12px var(--accent)}
+.m.bot p{margin:0 0 .8em}
+.m.bot code{font:13.5px var(--mono);color:var(--gold);background:#f9f0020f;border:1px solid #f9f0022e;padding:1px 5px;border-radius:3px}
+.code{margin:.4em 0 1em;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--code)}
+.codebar{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;color:var(--hot);font:12.5px var(--mono);border-bottom:1px solid var(--line);background:#120b26}
+.codebar button{border:0;color:var(--mute);padding:3px 8px;font:12.5px var(--mono)}
+.code pre{margin:0;padding:12px 14px;overflow-x:auto}
+.m.bot .code code{background:none;border:0;padding:0;color:var(--codeink);font:13.5px/1.6 var(--mono)}
+.pending{color:var(--mute);font:14px var(--ui);display:flex;align-items:center;gap:10px}
+.err{font:14px/1.55 var(--ui);border:1px solid var(--bad);border-radius:4px;padding:10px 14px;background:#ff2a6d12}
+.err code{font:13px var(--mono);color:var(--gold)}
+.empty{margin:12vh auto 0;max-width:440px;text-align:center;color:var(--mute)}
+.empty h2{font:700 26px var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin:0 0 8px;text-shadow:2px 0 #ff2a6d88,-2px 0 #05d9e888}
+.comp{padding:12px 24px 20px}
+.box{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 8px 8px 14px}
+.box:focus-within{border-color:var(--hot);box-shadow:0 0 20px #ff2a6d44}
+.box textarea{border:0;background:none;padding:8px 0;resize:none;max-height:200px;box-shadow:none!important}
+.hint{max-width:780px;margin:6px auto 0;font-size:12px;color:var(--mute)}
+@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;min-height:100dvh}aside{border-right:0;border-bottom:1px solid var(--line)}.stats{margin-top:0}main{height:80dvh}}
+@media (prefers-reduced-motion:reduce){.led.wait{animation:none}#msgs{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div><h1>Ollama Remote</h1><p class="sub">Chat with a model running on another machine.</p></div>
+  <div>
+    <label for="host">Server address</label>
+    <div class="row">
+      <input id="host" placeholder="10.24.7.65" autocomplete="off" spellcheck="false" inputmode="url">
+      <input id="port" class="port" value="11434" aria-label="Port" inputmode="numeric">
+    </div>
+  </div>
+  <button id="connect" class="primary" type="button">Connect</button>
+  <div class="status"><span id="led" class="led"></span><span id="stat">Not connected</span></div>
+  <div><label for="model">Model</label><select id="model" disabled><option>Connect first</option></select></div>
+  <div><label for="ctx">Context length</label>
+    <select id="ctx"><option>4096</option><option>8192</option><option selected>16384</option><option>32768</option></select></div>
+  <div><label for="keep">Keep model loaded</label>
+    <select id="keep"><option value="5m">5 minutes</option><option value="1h" selected>1 hour</option><option value="-1">Until server restarts</option></select></div>
+  <div><label for="sys">System prompt</label>
+    <textarea id="sys" class="sys" placeholder="Optional. For example: You are a concise senior engineer."></textarea></div>
+  <button id="clear" type="button">New chat</button>
+  <div class="stats" id="stats">Speed shows here after your first reply.</div>
+</aside>
+<main>
+  <div class="top"><div><b id="mname">No model</b></div><span id="addr"></span></div>
+  <div id="msgs"><div class="col" id="col"></div></div>
+  <div class="comp">
+    <div class="box">
+      <textarea id="in" rows="1" placeholder="Ask about your code" disabled></textarea>
+      <button id="send" class="primary" type="button" disabled>Send</button>
+    </div>
+    <div class="hint">Enter sends. Shift+Enter adds a line. Chat stays in this tab only.</div>
+  </div>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const host=$('#host'),port=$('#port'),led=$('#led'),stat=$('#stat'),modelSel=$('#model'),ctxSel=$('#ctx'),keepSel=$('#keep'),sys=$('#sys'),
+      col=$('#col'),msgs=$('#msgs'),input=$('#in'),sendBtn=$('#send'),stats=$('#stats');
+let base='',history=[],ctrl=null,busy=false;
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+host.value=store.get('host','');port.value=store.get('port','11434');
+ctxSel.value=store.get('ctx','16384');keepSel.value=store.get('keep','1h');
+
+function setLed(c,t){led.className='led '+c;stat.textContent=t}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function md(t){
+  return t.split('```').map((p,i)=>{
+    if(i%2){
+      const nl=p.indexOf('\n'),lang=nl>=0?p.slice(0,nl).trim():'',code=nl>=0?p.slice(nl+1):p;
+      return '<div class="code"><div class="codebar"><span>'+(esc(lang)||'code')+'</span><button class="copy" type="button">Copy</button></div><pre><code>'+esc(code.replace(/\n$/,''))+'</code></pre></div>';
+    }
+    return esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')
+      .split(/\n{2,}/).map(x=>x.trim()?'<p>'+x.trim().replace(/\n/g,'<br>')+'</p>':'').join('');
+  }).join('');
+}
+function empty(msg,sub){col.innerHTML='<div class="empty"><h2>'+msg+'</h2><div>'+sub+'</div></div>'}
+function add(cls){const d=document.createElement('div');d.className='m '+cls;col.appendChild(d);return d}
+function down(){msgs.scrollTop=msgs.scrollHeight}
+function autosize(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,200)+'px'}
+function normalise(h){return h.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'')}
+
+empty('Jack in','Enter your server’s IP address and press Connect.');
+
+async function connect(){
+  const h=normalise(host.value);if(!h){host.focus();return}
+  const p=port.value.trim()||'11434';
+  base='http://'+(h.includes(':')&&!h.includes('[')&&h.split(':').length===2?h:h+':'+p);
+  setLed('wait','Connecting…');
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+  try{
+    const r=await fetch(base+'/api/tags',{signal:c.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json(),list=(d.models||[]).map(m=>m.name);
+    if(!list.length){setLed('bad','Connected, but no models installed');return}
+    const saved=store.get('model','');
+    modelSel.innerHTML=list.map(n=>'<option>'+esc(n)+'</option>').join('');
+    modelSel.value=list.includes(saved)?saved:(list.find(n=>/coder/.test(n))||list[0]);
+    modelSel.disabled=false;input.disabled=false;sendBtn.disabled=false;
+    store.set('host',h);store.set('port',p);
+    setLed('ok','Connected · '+list.length+' model'+(list.length>1?'s':''));
+    $('#addr').textContent=base.replace('http://','');
+    $('#mname').textContent=modelSel.value;
+    if(!history.length)empty('Ready','Ask a question or paste some code.');
+    input.focus();
+  }catch(e){
+    setLed('bad',e.name==='AbortError'?'No answer after 6 seconds':'Could not reach server');
+    col.innerHTML='<div class="err"><b>Could not connect to '+esc(base)+'</b><br>'+
+      'Check three things on the server:<br>'+
+      '1. Ollama listens on the network, not just localhost (<code>OLLAMA_HOST=0.0.0.0:11434</code>).<br>'+
+      '2. Browsers must be allowed to call it: set <code>OLLAMA_ORIGINS=*</code> and restart Ollama.<br>'+
+      '3. The firewall allows port '+esc(p)+'. If this page is loaded from an https address, the browser will also block plain http calls, so open the file directly instead.</div>';
+  }finally{clearTimeout(t)}
+}
+
+async function send(){
+  const text=input.value.trim();if(!text||busy||!base)return;
+  if(!history.length)col.innerHTML='';
+  input.value='';autosize();
+  history.push({role:'user',content:text});
+  add('user').textContent=text;
+  const el=add('bot');
+  el.innerHTML='<div class="pending"><span class="led wait"></span>Loading the model and reading your prompt. The first reply after idle can take a minute.</div>';
+  down();
+  busy=true;sendBtn.textContent='Stop';sendBtn.classList.remove('primary');sendBtn.classList.add('stop');
+  store.set('model',modelSel.value);store.set('ctx',ctxSel.value);store.set('keep',keepSel.value);
+  const s=sys.value.trim(),keep=keepSel.value==='-1'?-1:keepSel.value;
+  const body={model:modelSel.value,messages:(s?[{role:'system',content:s}]:[]).concat(history),stream:true,keep_alive:keep,options:{num_ctx:+ctxSel.value}};
+  ctrl=new AbortController();
+  let out='',last=null;
+  try{
+    const r=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
+    if(!r.ok)throw new Error('Server replied HTTP '+r.status+': '+(await r.text()).slice(0,200));
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){
+      const {done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const ln of lines){
+        if(!ln.trim())continue;
+        const j=JSON.parse(ln);
+        if(j.error)throw new Error(j.error);
+        if(j.message&&j.message.content){out+=j.message.content;el.innerHTML=md(out);down()}
+        if(j.done)last=j;
+      }
+    }
+  }catch(e){
+    if(e.name!=='AbortError'){
+      el.insertAdjacentHTML('beforeend','<div class="err">'+esc(e.message||String(e))+'</div>');
+    }
+  }
+  if(out)history.push({role:'assistant',content:out});
+  else if(!el.querySelector('.err'))el.remove();
+  else history.pop();
+  if(last&&last.eval_count){
+    const tps=last.eval_count/(last.eval_duration/1e9),pp=last.prompt_eval_count/(last.prompt_eval_duration/1e9);
+    stats.innerHTML='Reply: '+tps.toFixed(1)+' tokens/s<br>Prompt: '+last.prompt_eval_count+' tokens at '+(isFinite(pp)?pp.toFixed(1):'n/a')+'/s<br>Model load: '+(last.load_duration/1e9).toFixed(1)+' s';
+  }
+  busy=false;ctrl=null;sendBtn.textContent='Send';sendBtn.classList.add('primary');sendBtn.classList.remove('stop');down();input.focus();
+}
+
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+  const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();return Promise.resolve();
+}
+col.addEventListener('click',e=>{
+  const b=e.target.closest('.copy');if(!b)return;
+  copyText(b.closest('.code').querySelector('code').textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)});
+});
+$('#connect').onclick=connect;
+host.addEventListener('keydown',e=>{if(e.key==='Enter')connect()});
+port.addEventListener('keydown',e=>{if(e.key==='Enter')connect()});
+sendBtn.onclick=()=>busy?ctrl&&ctrl.abort():send();
+input.addEventListener('input',autosize);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+modelSel.onchange=()=>{$('#mname').textContent=modelSel.value;store.set('model',modelSel.value)};
+$('#clear').onclick=()=>{if(busy&&ctrl)ctrl.abort();history=[];stats.textContent='Speed shows here after your first reply.';
+  base?empty('Ready','Ask a question or paste some code.'):empty('Jack in','Enter your server’s IP address and press Connect.')};
+</script>
+</body>
+</html>
